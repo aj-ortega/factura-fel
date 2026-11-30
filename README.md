@@ -41,6 +41,12 @@ npm run desktop:build
 
 Los instaladores MSI y NSIS se generan en `src-tauri\target\release\bundle`.
 
+### Descargar el instalador compilado
+
+Cada cambio en la rama `main` ejecuta el flujo **Instalador de Windows** en
+GitHub Actions. Al finalizar, abre la ejecución y descarga el artefacto
+`FacturaFEL-Windows-Installer`, que contiene el instalador `.exe`.
+
 ## Configuración de FelCore
 
 En **Configuración** ingresa:
