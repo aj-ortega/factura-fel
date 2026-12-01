@@ -5,7 +5,7 @@ mod models;
 use base64::Engine;
 use chrono::{Duration, Utc};
 use keyring::Entry;
-use models::{CancelInput, DraftInput, PublicSettings, SettingsInput};
+use models::{CancelInput, CatalogItemInput, DraftInput, PublicSettings, SettingsInput};
 use rusqlite::{Connection, params};
 use std::path::PathBuf;
 use tauri::{Manager, State};
@@ -115,7 +115,66 @@ fn save_draft(input: DraftInput, state: State<AppState>) -> Result<String, Strin
         ],
     )
     .map_err(|e| e.to_string())?;
+    db::upsert_recipient(&state.db_path, &input.payload, &now.to_rfc3339())?;
     Ok(id)
+}
+
+#[tauri::command]
+fn list_catalog_items(state: State<AppState>) -> Result<Vec<models::CatalogItem>, String> {
+    db::list_catalog_items(&state.db_path)
+}
+
+#[tauri::command]
+fn save_catalog_item(input: CatalogItemInput, state: State<AppState>) -> Result<i64, String> {
+    let description = input.descripcion.trim();
+    if description.is_empty() {
+        return Err("Escribe una descripción.".into());
+    }
+    if !input.precio.is_finite() || input.precio < 0.0 {
+        return Err("El precio debe ser igual o mayor que cero.".into());
+    }
+    let conn = Connection::open(&state.db_path).map_err(|e| e.to_string())?;
+    let now = Utc::now().to_rfc3339();
+    if let Some(id) = input.id {
+        conn.execute(
+            "UPDATE catalog_items SET descripcion=?2,precio=?3,updated_at=?4 WHERE id=?1",
+            params![id, description, input.precio, now],
+        )
+        .map_err(|error| {
+            if error.to_string().contains("UNIQUE") {
+                "Ya existe un objeto con esa descripción.".into()
+            } else {
+                error.to_string()
+            }
+        })?;
+        Ok(id)
+    } else {
+        conn.execute(
+            "INSERT INTO catalog_items(descripcion,precio,updated_at) VALUES(?1,?2,?3)",
+            params![description, input.precio, now],
+        )
+        .map_err(|error| {
+            if error.to_string().contains("UNIQUE") {
+                "Ya existe un objeto con esa descripción.".into()
+            } else {
+                error.to_string()
+            }
+        })?;
+        Ok(conn.last_insert_rowid())
+    }
+}
+
+#[tauri::command]
+fn delete_catalog_item(id: i64, state: State<AppState>) -> Result<(), String> {
+    let conn = Connection::open(&state.db_path).map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM catalog_items WHERE id=?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn list_recipients(state: State<AppState>) -> Result<Vec<models::Recipient>, String> {
+    db::list_recipients(&state.db_path)
 }
 
 #[tauri::command]
@@ -293,6 +352,10 @@ pub fn run() {
             get_settings,
             save_settings,
             list_invoices,
+            list_catalog_items,
+            save_catalog_item,
+            delete_catalog_item,
+            list_recipients,
             save_draft,
             delete_draft,
             lookup_receiver,

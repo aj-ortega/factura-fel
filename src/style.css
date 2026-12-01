@@ -106,6 +106,10 @@ input:focus, select:focus, textarea:focus { border-color: #4f8b73; box-shadow: 0
 .filters button { border: 0; background: transparent; color: #6c7873; border-radius: 6px; font-size: 11px; font-weight: 600; padding: 7px 12px }
 .filters button.active { color: #243b32; background: white; box-shadow: 0 1px 4px rgba(20,44,35,.1) }
 .list-summary { margin-bottom: 10px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted) }.list-summary strong { color: #3b4a44 }
+.catalog-help { display: flex; align-items: center; gap: 13px; margin-bottom: 18px; border: 1px solid #cfe3d9; background: #ecf7f1; color: #234c3d; border-radius: 9px; padding: 14px 17px }
+.catalog-help > .icon { padding: 7px; width: 36px; height: 36px; background: white; border-radius: 9px }
+.catalog-help div { display: flex; flex-direction: column }.catalog-help strong { font-size: 12px }.catalog-help span { color: #648075; font-size: 10px; margin-top: 2px }
+.catalog-actions { width: 100px; text-align: center }.catalog-actions .icon-btn + .icon-btn { margin-left: 3px }.catalog-actions .delete-catalog { color: #a65b55 }
 .empty { background: white; border: 1px dashed #ccd8d1; border-radius: 10px; text-align: center; padding: 58px }
 .empty > div { color: #739083 }.empty h3 { font-size: 17px; margin: 10px 0 4px }.empty p { color: var(--muted); font-size: 12px; margin: 0 0 16px }
 .editor { max-width: 1440px }.editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start }
@@ -120,6 +124,16 @@ label em { color: #909b97; font-style: normal; font-weight: 400; float: right }
 label input, label select { height: 38px; padding: 0 11px; font-size: 12px; font-weight: 400 }
 label small { color: #929d99; font-weight: 400; font-size: 9px; margin-top: -3px }
 .input-action { display: flex }.input-action input { flex: 1; border-radius: 7px 0 0 7px }.input-action button { border: 1px solid #d4ded8; border-left: 0; background: #f2f7f4; color: var(--green-2); border-radius: 0 7px 7px 0; font-size: 10px; font-weight: 700; padding: 0 12px }
+.autocomplete-wrap { position: relative; min-width: 0 }
+.autocomplete-wrap > input { width: 100% }
+.autocomplete-menu { display: none; position: absolute; z-index: 15; top: calc(100% + 4px); left: 0; right: 0; max-height: 230px; overflow-y: auto; background: white; border: 1px solid #cedbd4; border-radius: 8px; box-shadow: 0 10px 28px rgba(17,55,42,.17); padding: 5px }
+.autocomplete-menu.visible { display: block }
+.autocomplete-menu button { width: 100%; border: 0; background: transparent; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 9px; color: #33433d; text-align: left; font-size: 10px }
+.autocomplete-menu button:hover { background: #edf6f1; color: var(--green) }
+.autocomplete-menu button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.autocomplete-menu button strong { flex: none; color: var(--green-2); font-size: 9px }
+.receptor-autocomplete .autocomplete-menu button { align-items: flex-start; flex-direction: column; gap: 2px }
+.receptor-autocomplete .autocomplete-menu button strong { font-size: 10px }.receptor-autocomplete .autocomplete-menu button span { color: #718079; font-size: 9px; max-width: 100% }
 .items-head, .item-row { display: grid; grid-template-columns: minmax(160px,2fr) 100px 80px 105px 105px 30px; gap: 8px; align-items: center }
 .items-head { color: #82908a; font-size: 8px; text-transform: uppercase; letter-spacing: .5px; padding: 0 5px 7px }
 .item-row { margin-bottom: 8px }.item-row input, .item-row select { width: 100%; height: 37px; padding: 0 9px; font-size: 11px }

@@ -15,9 +15,13 @@ type Invoice = {
 type Settings = {
   nit_emisor: string; establecimiento: number; sandbox: boolean; credentials_configured: boolean
 }
+type CatalogItem = { id: number; descripcion: string; precio: number; updated_at: string }
+type Recipient = { nit: string; nombre: string; direccion: string; correo: string; municipio: string }
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let invoices: Invoice[] = []
+let catalogItems: CatalogItem[] = []
+let recipients: Recipient[] = []
 let settings: Settings = { nit_emisor: '', establecimiento: 1, sandbox: false, credentials_configured: false }
 let activeView = 'dashboard'
 let filter = 'all'
@@ -37,6 +41,8 @@ const icons: Record<string, string> = {
   chevron: '<path d="m9 18 6-6-6-6"/>',
   alert: '<path d="M12 3 2 21h20L12 3z"/><path d="M12 9v5M12 18h.01"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  box: '<path d="m21 8-9-5-9 5 9 5 9-5z"/><path d="m3 8 9 5 9-5v8l-9 5-9-5V8z"/><path d="M12 13v8"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/>',
 }
 const icon = (name: string, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]!))
@@ -59,8 +65,9 @@ function emptyPayload(): Payload {
 
 async function load() {
   try {
-    ;[settings, invoices] = await Promise.all([
+    ;[settings, invoices, catalogItems, recipients] = await Promise.all([
       invoke<Settings>('get_settings'), invoke<Invoice[]>('list_invoices'),
+      invoke<CatalogItem[]>('list_catalog_items'), invoke<Recipient[]>('list_recipients'),
     ])
     render()
     if (!settings.credentials_configured || !settings.nit_emisor) openSettings(true)
@@ -76,6 +83,7 @@ function shell(content: string) {
         <button data-view="new" class="${activeView === 'new' ? 'active' : ''}">${icon('plus')}<span>Nueva factura</span></button>
         <button data-view="invoices" class="${activeView === 'invoices' ? 'active' : ''}">${icon('file')}<span>Facturas</span><b>${invoices.filter(i => i.status === 'issued').length || ''}</b></button>
         <button data-view="drafts" class="${activeView === 'drafts' ? 'active' : ''}">${icon('archive')}<span>Borradores</span><b>${invoices.filter(i => ['draft', 'archived'].includes(i.status)).length || ''}</b></button>
+        <button data-view="catalog" class="${activeView === 'catalog' ? 'active' : ''}">${icon('box')}<span>Listado de objetos</span><b>${catalogItems.length || ''}</b></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="connection"><i class="${settings.credentials_configured ? 'online' : ''}"></i><div><strong>${settings.sandbox ? 'Modo sandbox' : 'FelCore conectado'}</strong><span>${settings.nit_emisor ? `NIT ${esc(settings.nit_emisor)}` : 'Sin configurar'}</span></div></div>
@@ -101,6 +109,7 @@ function pageHeader(kicker: string, title: string, subtitle: string, action = ''
 function render() {
   if (activeView === 'new' && editing) return renderEditor()
   if (['invoices', 'drafts'].includes(activeView)) return renderList()
+  if (activeView === 'catalog') return renderCatalog()
   renderDashboard()
 }
 
@@ -172,6 +181,59 @@ function renderList() {
 
 function newInvoice() { editing = { payload: emptyPayload() }; activeView = 'new'; render() }
 
+function renderCatalog() {
+  shell(`
+    ${pageHeader('Catálogo local', 'Listado de objetos', 'Guarda descripciones y precios que utilizas con frecuencia.',
+      `<button class="btn primary" id="new-catalog-item">${icon('plus')} Agregar objeto</button>`)}
+    <section class="content">
+      <div class="catalog-help">${icon('box')}<div><strong>Factura más rápido</strong><span>Al escribir una descripción en una factura aparecerán sugerencias de este listado. Puedes elegir una y seguir agregando texto.</span></div></div>
+      ${catalogItems.length ? `<div class="table-card"><table><thead><tr><th>Descripción</th><th class="right">Precio</th><th class="catalog-actions">Acciones</th></tr></thead>
+        <tbody>${catalogItems.map(item => `<tr class="catalog-row" data-catalog-id="${item.id}">
+          <td><strong>${esc(item.descripcion)}</strong></td><td class="right amount">${money(item.precio)}</td>
+          <td class="catalog-actions"><button class="icon-btn edit-catalog" title="Editar">${icon('edit')}</button><button class="icon-btn delete-catalog" title="Eliminar">${icon('trash')}</button></td>
+        </tr>`).join('')}</tbody></table></div>` :
+        `<div class="empty"><div>${icon('box')}</div><h3>Tu listado está vacío</h3><p>Agrega los objetos que facturas repetidamente.</p><button class="btn primary" id="empty-catalog">Agregar el primero</button></div>`}
+    </section>`)
+  document.querySelector<HTMLButtonElement>('#new-catalog-item')!.onclick = () => openCatalogForm()
+  document.querySelector<HTMLButtonElement>('#empty-catalog')?.addEventListener('click', () => openCatalogForm())
+  document.querySelectorAll<HTMLTableRowElement>('[data-catalog-id]').forEach(row => {
+    const item = catalogItems.find(i => i.id === Number(row.dataset.catalogId))!
+    row.querySelector<HTMLButtonElement>('.edit-catalog')!.onclick = event => { event.stopPropagation(); openCatalogForm(item) }
+    row.querySelector<HTMLButtonElement>('.delete-catalog')!.onclick = event => { event.stopPropagation(); confirmDeleteCatalog(item) }
+    row.onclick = () => openCatalogForm(item)
+  })
+}
+
+function openCatalogForm(item?: CatalogItem) {
+  openModal(`<div class="settings-modal-head"><div><span class="eyebrow">Objeto frecuente</span><h2>${item ? 'Editar objeto' : 'Agregar objeto'}</h2><p>La descripción y el precio aparecerán como sugerencia al facturar.</p></div><button class="icon-btn" data-close>${icon('close')}</button></div>
+    <div class="settings-form">
+      <label class="full">Descripción<input id="catalog-description" maxlength="255" value="${esc(item?.descripcion || '')}" placeholder="Ej. Listones en V, amarillo con rojo"></label>
+      <label>Precio en quetzales<input id="catalog-price" type="number" min="0" step="0.01" value="${item?.precio ?? ''}" placeholder="4.50"></label>
+    </div>
+    <div class="modal-actions"><button class="btn secondary" data-close>Cancelar</button><button class="btn primary" id="save-catalog">Guardar objeto</button></div>`, 'wide')
+  document.querySelector<HTMLButtonElement>('#save-catalog')!.onclick = async () => {
+    const input = { id: item?.id || null, descripcion: value('catalog-description'), precio: Number(value('catalog-price')) }
+    if (!input.descripcion.trim() || !Number.isFinite(input.precio) || input.precio < 0) return toast('Ingresa una descripción y un precio válido.', 'error')
+    setBusy('save-catalog', true, 'Guardando...')
+    try {
+      await invoke('save_catalog_item', { input })
+      catalogItems = await invoke('list_catalog_items'); closeModal(); renderCatalog()
+      toast(item ? 'Objeto actualizado.' : 'Objeto agregado.', 'success')
+    } catch (error) { toast(message(error), 'error'); setBusy('save-catalog', false, 'Guardar objeto') }
+  }
+}
+
+function confirmDeleteCatalog(item: CatalogItem) {
+  openModal(`<div class="confirm-icon danger">${icon('trash')}</div><h2>Eliminar objeto</h2><p>Se eliminará “${esc(item.descripcion)}” del autocompletado.</p>
+    <div class="modal-actions"><button class="btn secondary" data-close>Conservar</button><button class="btn danger" id="delete-catalog-confirm">Eliminar</button></div>`)
+  document.querySelector<HTMLButtonElement>('#delete-catalog-confirm')!.onclick = async () => {
+    try {
+      await invoke('delete_catalog_item', { id: item.id }); catalogItems = await invoke('list_catalog_items')
+      closeModal(); renderCatalog(); toast('Objeto eliminado.', 'success')
+    } catch (error) { toast(message(error), 'error') }
+  }
+}
+
 function renderEditor() {
   const p = editing!.payload
   shell(`
@@ -182,7 +244,7 @@ function renderEditor() {
         <div class="form-stack">
           <article class="form-card"><div class="card-title"><span>01</span><div><h2>Datos del receptor</h2><p>Identificación y dirección de tu cliente</p></div></div>
             <div class="form-grid">
-              <label>NIT del receptor<div class="input-action"><input id="nit" value="${esc(p.nit_receptor)}" maxlength="20"><button id="lookup" type="button">Validar</button></div><small>Usa CF para consumidor final</small></label>
+              <label>NIT del receptor<div class="autocomplete-wrap receptor-autocomplete"><div class="input-action"><input id="nit" autocomplete="off" value="${esc(p.nit_receptor)}" maxlength="20"><button id="lookup" type="button">Validar</button></div><div class="autocomplete-menu" id="nit-suggestions"></div></div><small>Escribe cualquier NIT, usa CF o elige uno guardado</small></label>
               <label>Nombre o razón social<input id="name" value="${esc(p.nombre_receptor)}" maxlength="200"></label>
               <label class="full">Dirección<input id="address" value="${esc(p.direccion_receptor)}" maxlength="255"></label>
               <label>Correo electrónico <em>Opcional</em><input id="email" type="email" value="${esc(p.correo_receptor)}"></label>
@@ -209,7 +271,7 @@ function renderEditor() {
 
 function itemRow(item: Item, index: number) {
   return `<div class="item-row" data-index="${index}">
-    <input data-field="descripcion" placeholder="Producto o servicio" value="${esc(item.descripcion)}">
+    <div class="autocomplete-wrap item-autocomplete"><input data-field="descripcion" autocomplete="off" placeholder="Producto o servicio" value="${esc(item.descripcion)}"><div class="autocomplete-menu item-suggestions"></div></div>
     <select data-field="tipo"><option value="S" ${item.tipo === 'S' ? 'selected' : ''}>Servicio</option><option value="B" ${item.tipo === 'B' ? 'selected' : ''}>Bien</option></select>
     <input data-field="cantidad" type="number" min=".01" step=".01" value="${item.cantidad}">
     <div class="money-input"><span>Q</span><input data-field="precio" type="number" min="0" step=".01" value="${item.precio}"></div>
@@ -243,9 +305,75 @@ function bindEditor() {
     editing!.payload.items.splice(idx, 1); renderEditor()
   })
   document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.item-row input,.item-row select,#nit,#name').forEach(el => el.oninput = updateSummary)
+  bindRecipientAutocomplete()
+  bindItemAutocomplete()
   document.querySelector<HTMLButtonElement>('#lookup')!.onclick = lookup
   document.querySelector<HTMLButtonElement>('#save-draft')!.onclick = () => saveDraft(false)
   document.querySelector<HTMLButtonElement>('#emit')!.onclick = beginIssue
+}
+
+function bindRecipientAutocomplete() {
+  const input = document.querySelector<HTMLInputElement>('#nit')!
+  const menu = document.querySelector<HTMLDivElement>('#nit-suggestions')!
+  const show = () => {
+    const query = input.value.trim().toLowerCase()
+    const matches = recipients.filter(recipient =>
+      !query || recipient.nit.toLowerCase().includes(query) || recipient.nombre.toLowerCase().includes(query)
+    ).slice(0, 7)
+    menu.innerHTML = matches.map(recipient => `<button type="button" data-recipient-nit="${esc(recipient.nit)}"><strong>${esc(recipient.nit)}</strong><span>${esc(recipient.nombre)}</span></button>`).join('')
+    menu.classList.toggle('visible', matches.length > 0)
+    menu.querySelectorAll<HTMLButtonElement>('[data-recipient-nit]').forEach(button => {
+      button.onmousedown = event => {
+        event.preventDefault()
+        const recipient = recipients.find(item => item.nit === button.dataset.recipientNit)
+        if (!recipient) return
+        input.value = recipient.nit
+        document.querySelector<HTMLInputElement>('#name')!.value = recipient.nombre
+        document.querySelector<HTMLInputElement>('#address')!.value = recipient.direccion
+        document.querySelector<HTMLInputElement>('#email')!.value = recipient.correo
+        document.querySelector<HTMLInputElement>('#city')!.value = recipient.municipio
+        menu.classList.remove('visible')
+        updateSummary()
+      }
+    })
+  }
+  input.addEventListener('focus', show)
+  input.addEventListener('input', show)
+  input.addEventListener('blur', () => setTimeout(() => menu.classList.remove('visible'), 120))
+}
+
+function bindItemAutocomplete() {
+  document.querySelectorAll<HTMLElement>('.item-row').forEach(row => {
+    const input = row.querySelector<HTMLInputElement>('[data-field="descripcion"]')!
+    const price = row.querySelector<HTMLInputElement>('[data-field="precio"]')!
+    const menu = row.querySelector<HTMLDivElement>('.item-suggestions')!
+    const show = () => {
+      const query = input.value.trim().toLowerCase()
+      if (!query) {
+        menu.classList.remove('visible')
+        return
+      }
+      const matches = catalogItems.filter(item => item.descripcion.toLowerCase().includes(query)).slice(0, 7)
+      menu.innerHTML = matches.map(item => `<button type="button" data-catalog-suggestion="${item.id}"><span>${esc(item.descripcion)}</span><strong>${money(item.precio)}</strong></button>`).join('')
+      menu.classList.toggle('visible', matches.length > 0)
+      menu.querySelectorAll<HTMLButtonElement>('[data-catalog-suggestion]').forEach(button => {
+        button.onmousedown = event => {
+          event.preventDefault()
+          const item = catalogItems.find(entry => entry.id === Number(button.dataset.catalogSuggestion))
+          if (!item) return
+          input.value = item.descripcion
+          price.value = item.precio.toString()
+          menu.classList.remove('visible')
+          updateSummary()
+          input.focus()
+          input.setSelectionRange(input.value.length, input.value.length)
+        }
+      })
+    }
+    input.addEventListener('focus', show)
+    input.addEventListener('input', show)
+    input.addEventListener('blur', () => setTimeout(() => menu.classList.remove('visible'), 120))
+  })
 }
 
 function updateSummary() {
@@ -282,7 +410,9 @@ async function saveDraft(silent: boolean) {
     if (silent) validatePayload(editing!.payload)
     const id = await invoke<string>('save_draft', { input: { id: editing!.id || null, payload: editing!.payload } })
     editing!.id = id
-    invoices = await invoke('list_invoices')
+    ;[invoices, recipients] = await Promise.all([
+      invoke<Invoice[]>('list_invoices'), invoke<Recipient[]>('list_recipients'),
+    ])
     if (!silent) { toast('Borrador guardado.', 'success'); activeView = 'drafts'; editing = null; render() }
     return id
   } catch (error) { toast(message(error), 'error'); return null }

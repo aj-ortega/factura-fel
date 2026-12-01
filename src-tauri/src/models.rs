@@ -72,3 +72,27 @@ pub struct CancelInput {
     pub id: String,
     pub observacion: String,
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CatalogItem {
+    pub id: i64,
+    pub descripcion: String,
+    pub precio: f64,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CatalogItemInput {
+    pub id: Option<i64>,
+    pub descripcion: String,
+    pub precio: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Recipient {
+    pub nit: String,
+    pub nombre: String,
+    pub direccion: String,
+    pub correo: String,
+    pub municipio: String,
+}

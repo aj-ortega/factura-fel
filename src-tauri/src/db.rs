@@ -1,4 +1,4 @@
-use crate::models::{InvoicePayload, InvoiceRecord};
+use crate::models::{CatalogItem, InvoicePayload, InvoiceRecord, Recipient};
 use rusqlite::{Connection, params};
 use std::path::Path;
 
@@ -25,6 +25,24 @@ pub fn initialize(path: &Path) -> Result<(), String> {
          );
          CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices(status);
          CREATE INDEX IF NOT EXISTS idx_invoices_updated ON invoices(updated_at DESC);
+         CREATE TABLE IF NOT EXISTS catalog_items (
+           id INTEGER PRIMARY KEY AUTOINCREMENT,
+           descripcion TEXT NOT NULL COLLATE NOCASE UNIQUE,
+           precio REAL NOT NULL CHECK(precio >= 0),
+           updated_at TEXT NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS recipients (
+           nit TEXT PRIMARY KEY COLLATE NOCASE,
+           nombre TEXT NOT NULL,
+           direccion TEXT NOT NULL,
+           correo TEXT NOT NULL DEFAULT '',
+           municipio TEXT NOT NULL DEFAULT 'GUATEMALA',
+           updated_at TEXT NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS idx_catalog_description
+           ON catalog_items(descripcion COLLATE NOCASE);
+         CREATE INDEX IF NOT EXISTS idx_recipients_name
+           ON recipients(nombre COLLATE NOCASE);
          UPDATE invoices SET status='uncertain',
            last_error='La aplicación se cerró durante la emisión. Verifica el documento en FelCore/SAT antes de reintentar.'
          WHERE status='sending';",
@@ -112,4 +130,76 @@ pub fn get(path: &Path, id: &str) -> Result<InvoiceRecord, String> {
         .into_iter()
         .find(|record| record.id == id)
         .ok_or_else(|| "No se encontró la factura.".into())
+}
+
+pub fn list_catalog_items(path: &Path) -> Result<Vec<CatalogItem>, String> {
+    let conn = Connection::open(path).map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT id,descripcion,precio,updated_at
+             FROM catalog_items ORDER BY descripcion COLLATE NOCASE",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(CatalogItem {
+                id: row.get(0)?,
+                descripcion: row.get(1)?,
+                precio: row.get(2)?,
+                updated_at: row.get(3)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
+}
+
+pub fn list_recipients(path: &Path) -> Result<Vec<Recipient>, String> {
+    let conn = Connection::open(path).map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT nit,nombre,direccion,correo,municipio
+             FROM recipients ORDER BY nombre COLLATE NOCASE",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(Recipient {
+                nit: row.get(0)?,
+                nombre: row.get(1)?,
+                direccion: row.get(2)?,
+                correo: row.get(3)?,
+                municipio: row.get(4)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
+}
+
+pub fn upsert_recipient(path: &Path, payload: &InvoicePayload, now: &str) -> Result<(), String> {
+    if payload.nit_receptor.trim().is_empty()
+        || payload.nit_receptor.eq_ignore_ascii_case("CF")
+        || payload.nombre_receptor.trim().is_empty()
+    {
+        return Ok(());
+    }
+    let conn = Connection::open(path).map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT INTO recipients(nit,nombre,direccion,correo,municipio,updated_at)
+         VALUES(?1,?2,?3,?4,?5,?6)
+         ON CONFLICT(nit) DO UPDATE SET nombre=excluded.nombre,
+           direccion=excluded.direccion,correo=excluded.correo,
+           municipio=excluded.municipio,updated_at=excluded.updated_at",
+        params![
+            payload.nit_receptor.trim(),
+            payload.nombre_receptor.trim(),
+            payload.direccion_receptor.trim(),
+            payload.correo_receptor.trim(),
+            payload.municipio_receptor.trim(),
+            now
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
 }

@@ -8,6 +8,9 @@ Aplicación de escritorio para preparar y emitir facturas electrónicas de Guate
 - Emisión manual de FACT/FPEQ.
 - Validación de receptor por NIT.
 - Historial local, descarga de PDF y anulación.
+- Catálogo local de objetos frecuentes con descripción y precio.
+- Autocompletado editable de descripciones y precios al facturar.
+- Receptores por NIT guardados localmente con autocompletado.
 - Tokens guardados en el almacén seguro del sistema operativo.
 - Soporte para token sandbox de FelCore.
 
