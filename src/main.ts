@@ -46,6 +46,8 @@ const icons: Record<string, string> = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   box: '<path d="m21 8-9-5-9 5 9 5 9-5z"/><path d="m3 8 9 5 9-5v8l-9 5-9-5V8z"/><path d="M12 13v8"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/>',
+  receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
 }
 const icon = (name: string, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]!))
@@ -259,12 +261,17 @@ function renderEditor() {
             <button class="add-line" id="add-item">${icon('plus')} Agregar línea</button>
           </article>
         </div>
-        <aside class="summary-card"><div class="summary-head"><h2>Resumen</h2><span>GTQ</span></div>
-          <div class="summary-client"><small>Facturar a</small><strong id="summary-name">${esc(p.nombre_receptor || 'Sin especificar')}</strong><span id="summary-nit">NIT ${esc(p.nit_receptor || '—')}</span></div>
-          <div class="summary-lines"><div><span>Subtotal</span><strong id="subtotal">${money(total(p))}</strong></div><div><span>IVA incluido</span><strong id="tax">${money(total(p) - total(p) / 1.12)}</strong></div></div>
-          <div class="grand-total"><span>Total</span><strong id="grand-total">${money(total(p))}</strong></div>
-          <button class="btn primary emit-btn" id="emit">Emitir factura FEL</button>
-          <div class="secure-note"><span>✓</span><p><strong>Emisión segura</strong>Se solicitará confirmación antes de enviar a FelCore.</p></div>
+        <aside class="summary-card">
+          <div class="summary-head"><h2>Resumen</h2><span>GTQ</span></div>
+          <div class="summary-layout">
+            <div class="summary-client"><small>Facturar a</small><strong id="summary-name">${esc(p.nombre_receptor || 'Sin especificar')}</strong><span id="summary-nit">NIT ${esc(p.nit_receptor || '—')}</span></div>
+            <div class="summary-lines"><div><span>Subtotal</span><strong id="subtotal">${money(total(p))}</strong></div><div><span>IVA incluido</span><strong id="tax">${money(total(p) - total(p) / 1.12)}</strong></div></div>
+            <div class="grand-total"><span>Total</span><strong id="grand-total">${money(total(p))}</strong></div>
+          </div>
+          <div class="summary-actions">
+            <div class="secure-note"><span>✓</span><p><strong>Emisión segura</strong>Se solicitará confirmación antes de enviar a FelCore.</p></div>
+            <button class="btn primary emit-btn" id="emit">Emitir factura FEL</button>
+          </div>
         </aside>
       </div>
     </section>`)
@@ -277,7 +284,7 @@ function itemRow(item: Item, index: number) {
       <div class="autocomplete-wrap item-autocomplete"><input data-field="descripcion" autocomplete="off" placeholder="Ej. Listones en V, amarillo con rojo..." value="${esc(item.descripcion)}"><div class="autocomplete-menu item-suggestions"></div></div>
     </label>
     <div class="item-meta">
-      <label><span>Origen</span><select data-field="origen" class="source-select ${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}"><option value="orden" ${item.origen !== 'whatsapp' ? 'selected' : ''}>Orden</option><option value="whatsapp" ${item.origen === 'whatsapp' ? 'selected' : ''}>WhatsApp</option></select></label>
+      <label><span>Origen</span><input data-field="origen" type="hidden" value="${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}"><button type="button" class="source-toggle ${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}" title="${item.origen === 'whatsapp' ? 'WhatsApp' : 'Orden'}" aria-label="${item.origen === 'whatsapp' ? 'WhatsApp' : 'Orden'}">${icon(item.origen === 'whatsapp' ? 'phone' : 'receipt')}</button></label>
       <label><span>Fecha en que se agregó</span><input data-field="fecha_agregado" type="date" value="${esc(item.fecha_agregado || today())}"></label>
     </div>
     <div class="item-controls">
@@ -329,10 +336,17 @@ function bindEditor() {
 }
 
 function bindSourceSelects() {
-  document.querySelectorAll<HTMLSelectElement>('.source-select').forEach(select => {
-    select.onchange = () => {
-      select.classList.toggle('orden', select.value === 'orden')
-      select.classList.toggle('whatsapp', select.value === 'whatsapp')
+  document.querySelectorAll<HTMLButtonElement>('.source-toggle').forEach(button => {
+    button.onclick = () => {
+      const row = button.closest<HTMLElement>('.item-row')!
+      const input = row.querySelector<HTMLInputElement>('[data-field="origen"]')!
+      input.value = input.value === 'orden' ? 'whatsapp' : 'orden'
+      const isWhatsApp = input.value === 'whatsapp'
+      button.classList.toggle('orden', !isWhatsApp)
+      button.classList.toggle('whatsapp', isWhatsApp)
+      button.title = isWhatsApp ? 'WhatsApp' : 'Orden'
+      button.ariaLabel = button.title
+      button.innerHTML = icon(isWhatsApp ? 'phone' : 'receipt')
       updateSummary()
     }
   })

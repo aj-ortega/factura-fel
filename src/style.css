@@ -112,7 +112,7 @@ input:focus, select:focus, textarea:focus { border-color: #4f8b73; box-shadow: 0
 .catalog-actions { width: 100px; text-align: center }.catalog-actions .icon-btn + .icon-btn { margin-left: 3px }.catalog-actions .delete-catalog { color: #a65b55 }
 .empty { background: white; border: 1px dashed #ccd8d1; border-radius: 10px; text-align: center; padding: 58px }
 .empty > div { color: #739083 }.empty h3 { font-size: 17px; margin: 10px 0 4px }.empty p { color: var(--muted); font-size: 12px; margin: 0 0 16px }
-.editor { max-width: 1440px }.editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start }
+.editor { max-width: 1440px }.editor-grid { display: flex; flex-direction: column; gap: 16px }
 .form-stack { display: flex; flex-direction: column; gap: 16px }
 .form-card, .summary-card { background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgba(24,56,45,.025) }
 .form-card { padding: 21px 23px }.card-title { display: flex; gap: 11px; align-items: center; border-bottom: 1px solid #edf1ef; padding-bottom: 16px; margin-bottom: 18px }
@@ -138,21 +138,25 @@ label small { color: #929d99; font-weight: 400; font-size: 9px; margin-top: -3px
 .item-row input, .item-row select { width: 100%; height: 37px; padding: 0 9px; font-size: 11px }
 .item-description-label { display: block }.item-description-label > span, .item-controls label > span { display: block; color: #788680; font-size: 8px; font-weight: 700; letter-spacing: .45px; text-transform: uppercase; margin: 0 0 5px 2px }
 .item-description-label input { font-size: 12px; background: white }
-.item-meta { display: grid; grid-template-columns: minmax(130px, .8fr) minmax(150px, 1fr); gap: 9px; max-width: 390px; margin: 10px 0 0 18px; padding-left: 12px; border-left: 2px solid #dce9e2 }
+.item-meta { display: grid; grid-template-columns: 48px 180px; gap: 9px; max-width: 260px; margin: 10px 0 0 18px; padding-left: 12px; border-left: 2px solid #dce9e2 }
 .item-meta label { display: block }.item-meta label > span { display: block; color: #788680; font-size: 8px; font-weight: 700; letter-spacing: .45px; text-transform: uppercase; margin: 0 0 5px 2px }
-.source-select { font-weight: 700; transition: background .15s, color .15s, border .15s }
-.source-select.orden { color: #245f96; border-color: #a9c9e7; background: #e7f2fc }
-.source-select.whatsapp { color: #1e764b; border-color: #a9d9bd; background: #e3f6eb }
+.source-toggle { width: 48px; height: 37px; border-radius: 7px; display: grid; place-items: center; transition: background .15s, color .15s, border .15s }
+.source-toggle .icon { width: 17px; height: 17px }
+.source-toggle.orden { color: #245f96; border: 1px solid #a9c9e7; background: #e7f2fc }
+.source-toggle.whatsapp { color: #1e764b; border: 1px solid #a9d9bd; background: #e3f6eb }
+.source-toggle:hover { filter: brightness(.97) }
 .item-controls { display: grid; grid-template-columns: 1.15fr .75fr 1fr 1fr auto; align-items: end; gap: 9px; margin: 10px 0 0 38px; padding: 0 0 0 12px; border-left: 2px solid #d6e6de }
 .item-controls label { display: block }
 .money-input { position: relative }.money-input span { position: absolute; left: 9px; top: 11px; color: #84918c; font-size: 10px }.money-input input { padding-left: 22px }
 .delete-item { color: #a6655f; height: 37px; padding: 0 9px; display: flex; gap: 5px; font-size: 9px }.delete-item span { display: none }.add-line { border: 1px dashed #b9cec3; background: #f8fbf9; color: var(--green-2); width: 100%; border-radius: 7px; padding: 9px; font-size: 10px; font-weight: 700; display: flex; justify-content: center; gap: 6px }.add-line .icon { width: 14px; height: 14px }
-.summary-card { position: sticky; top: 20px; padding: 21px }.summary-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #edf1ef; padding-bottom: 14px }
+.summary-card { padding: 21px 23px }.summary-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #edf1ef; padding-bottom: 14px }
 .summary-head h2 { font-size: 15px }.summary-head span { color: #6d7c76; background: #edf2ef; padding: 3px 7px; border-radius: 5px; font-size: 9px; font-weight: 700 }
-.summary-client { display: flex; flex-direction: column; padding: 16px 0; border-bottom: 1px solid #edf1ef }.summary-client small { color: #87938e; font-size: 9px }.summary-client strong { margin: 4px 0 2px; font-size: 12px }.summary-client span { color: #72807a; font-size: 10px }
-.summary-lines { padding: 14px 0; border-bottom: 1px solid #edf1ef }.summary-lines div { display: flex; justify-content: space-between; font-size: 10px; color: #6c7974; margin: 7px 0 }.summary-lines strong { color: #35443e }
-.grand-total { display: flex; justify-content: space-between; align-items: end; padding: 18px 0 }.grand-total span { font-size: 12px; font-weight: 700 }.grand-total strong { font: 800 23px "Segoe UI", sans-serif; color: var(--green) }
-.emit-btn { width: 100%; padding: 12px }.secure-note { display: flex; justify-content: center; gap: 7px; margin-top: 12px; color: #77857f }.secure-note > span { color: #32805e; font-size: 11px }.secure-note p { margin: 0; font-size: 8px; display: flex; flex-direction: column }.secure-note strong { color: #52615b; font-size: 9px }
+.summary-layout { display: grid; grid-template-columns: 1.4fr 1fr .8fr }
+.summary-client { display: flex; flex-direction: column; padding: 18px 22px 18px 0; border-right: 1px solid #edf1ef }.summary-client small { color: #87938e; font-size: 9px }.summary-client strong { margin: 4px 0 2px; font-size: 12px }.summary-client span { color: #72807a; font-size: 10px }
+.summary-lines { padding: 12px 22px; border-right: 1px solid #edf1ef }.summary-lines div { display: flex; justify-content: space-between; font-size: 10px; color: #6c7974; margin: 7px 0 }.summary-lines strong { color: #35443e }
+.grand-total { display: flex; justify-content: space-between; align-items: center; padding: 18px 0 18px 22px }.grand-total span { font-size: 12px; font-weight: 700 }.grand-total strong { font: 800 23px "Segoe UI", sans-serif; color: var(--green) }
+.summary-actions { display: flex; justify-content: space-between; align-items: center; gap: 20px; border-top: 1px solid #edf1ef; padding-top: 15px }
+.emit-btn { min-width: 220px; padding: 12px }.secure-note { display: flex; align-items: center; gap: 7px; color: #77857f }.secure-note > span { color: #32805e; font-size: 11px }.secure-note p { margin: 0; font-size: 8px; display: flex; flex-direction: column }.secure-note strong { color: #52615b; font-size: 9px }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(9,31,24,.52); backdrop-filter: blur(2px); z-index: 20; display: grid; place-items: center; padding: 25px }
 .modal { width: min(430px, 100%); max-height: 90vh; overflow: auto; background: white; border-radius: 13px; padding: 27px; box-shadow: 0 22px 70px rgba(8,27,21,.28); text-align: center; animation: pop .16s ease-out }
 .modal.wide { width: min(650px, 100%); text-align: left }
@@ -177,4 +181,5 @@ label small { color: #929d99; font-weight: 400; font-size: 9px; margin-top: -3px
 @media (max-width: 1100px) {
   .sidebar { width: 205px } main { margin-left: 205px }.content, .topbar { padding-left: 25px; padding-right: 25px }
   .item-controls { grid-template-columns: 1fr .7fr 1fr 1fr auto; margin-left: 30px }
+  .summary-layout { grid-template-columns: 1.2fr 1fr .9fr }
 }
