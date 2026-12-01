@@ -158,7 +158,7 @@ pub fn list_recipients(path: &Path) -> Result<Vec<Recipient>, String> {
     let conn = Connection::open(path).map_err(|e| e.to_string())?;
     let mut stmt = conn
         .prepare(
-            "SELECT nit,nombre,direccion,correo,municipio
+            "SELECT nit,nombre,direccion,municipio
              FROM recipients ORDER BY nombre COLLATE NOCASE",
         )
         .map_err(|e| e.to_string())?;
@@ -168,8 +168,7 @@ pub fn list_recipients(path: &Path) -> Result<Vec<Recipient>, String> {
                 nit: row.get(0)?,
                 nombre: row.get(1)?,
                 direccion: row.get(2)?,
-                correo: row.get(3)?,
-                municipio: row.get(4)?,
+                municipio: row.get(3)?,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -195,7 +194,7 @@ pub fn upsert_recipient(path: &Path, payload: &InvoicePayload, now: &str) -> Res
             payload.nit_receptor.trim(),
             payload.nombre_receptor.trim(),
             payload.direccion_receptor.trim(),
-            payload.correo_receptor.trim(),
+            "",
             payload.municipio_receptor.trim(),
             now
         ],

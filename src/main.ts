@@ -5,7 +5,7 @@ import { save } from '@tauri-apps/plugin-dialog'
 type Item = { cantidad: number; descripcion: string; precio: number; tipo: 'B' | 'S'; descuento: number }
 type Payload = {
   nit_receptor: string; nombre_receptor: string; direccion_receptor: string
-  correo_receptor: string; municipio_receptor: string; departamento_receptor: string; items: Item[]
+  municipio_receptor: string; departamento_receptor: string; items: Item[]
 }
 type Invoice = {
   id: string; status: string; payload: Payload; created_at: string; updated_at: string
@@ -16,7 +16,7 @@ type Settings = {
   nit_emisor: string; establecimiento: number; sandbox: boolean; credentials_configured: boolean
 }
 type CatalogItem = { id: number; descripcion: string; precio: number; updated_at: string }
-type Recipient = { nit: string; nombre: string; direccion: string; correo: string; municipio: string }
+type Recipient = { nit: string; nombre: string; direccion: string; municipio: string }
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let invoices: Invoice[] = []
@@ -58,7 +58,7 @@ const statusMeta: Record<string, [string, string]> = {
 function emptyPayload(): Payload {
   return {
     nit_receptor: 'CF', nombre_receptor: 'CONSUMIDOR FINAL', direccion_receptor: 'Ciudad de Guatemala',
-    correo_receptor: '', municipio_receptor: 'GUATEMALA', departamento_receptor: 'GUATEMALA',
+    municipio_receptor: 'GUATEMALA', departamento_receptor: 'GUATEMALA',
     items: [{ cantidad: 1, descripcion: '', precio: 0, tipo: 'S', descuento: 0 }],
   }
 }
@@ -247,12 +247,10 @@ function renderEditor() {
               <label>NIT del receptor<div class="autocomplete-wrap receptor-autocomplete"><div class="input-action"><input id="nit" autocomplete="off" value="${esc(p.nit_receptor)}" maxlength="20"><button id="lookup" type="button">Validar</button></div><div class="autocomplete-menu" id="nit-suggestions"></div></div><small>Escribe cualquier NIT, usa CF o elige uno guardado</small></label>
               <label>Nombre o razón social<input id="name" value="${esc(p.nombre_receptor)}" maxlength="200"></label>
               <label class="full">Dirección<input id="address" value="${esc(p.direccion_receptor)}" maxlength="255"></label>
-              <label>Correo electrónico <em>Opcional</em><input id="email" type="email" value="${esc(p.correo_receptor)}"></label>
               <label>Municipio<input id="city" value="${esc(p.municipio_receptor)}"></label>
             </div>
           </article>
           <article class="form-card"><div class="card-title"><span>02</span><div><h2>Detalle de la factura</h2><p>Agrega bienes o servicios</p></div></div>
-            <div class="items-head"><span>Descripción</span><span>Tipo</span><span>Cantidad</span><span>Precio</span><span>Descuento</span><span></span></div>
             <div id="items">${p.items.map((item, index) => itemRow(item, index)).join('')}</div>
             <button class="add-line" id="add-item">${icon('plus')} Agregar línea</button>
           </article>
@@ -271,12 +269,17 @@ function renderEditor() {
 
 function itemRow(item: Item, index: number) {
   return `<div class="item-row" data-index="${index}">
-    <div class="autocomplete-wrap item-autocomplete"><input data-field="descripcion" autocomplete="off" placeholder="Producto o servicio" value="${esc(item.descripcion)}"><div class="autocomplete-menu item-suggestions"></div></div>
-    <select data-field="tipo"><option value="S" ${item.tipo === 'S' ? 'selected' : ''}>Servicio</option><option value="B" ${item.tipo === 'B' ? 'selected' : ''}>Bien</option></select>
-    <input data-field="cantidad" type="number" min=".01" step=".01" value="${item.cantidad}">
-    <div class="money-input"><span>Q</span><input data-field="precio" type="number" min="0" step=".01" value="${item.precio}"></div>
-    <div class="money-input"><span>Q</span><input data-field="descuento" type="number" min="0" step=".01" value="${item.descuento}"></div>
-    <button class="icon-btn delete-item" title="Eliminar">${icon('trash')}</button></div>`
+    <label class="item-description-label"><span>Descripción del objeto o servicio</span>
+      <div class="autocomplete-wrap item-autocomplete"><input data-field="descripcion" autocomplete="off" placeholder="Ej. Listones en V, amarillo con rojo..." value="${esc(item.descripcion)}"><div class="autocomplete-menu item-suggestions"></div></div>
+    </label>
+    <div class="item-controls">
+      <label><span>Tipo</span><select data-field="tipo"><option value="S" ${item.tipo === 'S' ? 'selected' : ''}>Servicio</option><option value="B" ${item.tipo === 'B' ? 'selected' : ''}>Bien</option></select></label>
+      <label><span>Cantidad</span><input data-field="cantidad" type="number" min=".01" step=".01" value="${item.cantidad}"></label>
+      <label><span>Precio</span><div class="money-input"><span>Q</span><input data-field="precio" type="number" min="0" step=".01" value="${item.precio}"></div></label>
+      <label><span>Descuento</span><div class="money-input"><span>Q</span><input data-field="descuento" type="number" min="0" step=".01" value="${item.descuento}"></div></label>
+      <button class="icon-btn delete-item" title="Eliminar">${icon('trash')}<span>Eliminar</span></button>
+    </div>
+  </div>`
 }
 
 function readEditor() {
@@ -284,7 +287,6 @@ function readEditor() {
   p.nit_receptor = value('nit').trim().toUpperCase()
   p.nombre_receptor = value('name').trim()
   p.direccion_receptor = value('address').trim()
-  p.correo_receptor = value('email').trim()
   p.municipio_receptor = value('city').trim() || 'GUATEMALA'
   document.querySelectorAll<HTMLElement>('.item-row').forEach((row, index) => {
     const get = (f: string) => row.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${f}"]`)!.value
@@ -330,7 +332,6 @@ function bindRecipientAutocomplete() {
         input.value = recipient.nit
         document.querySelector<HTMLInputElement>('#name')!.value = recipient.nombre
         document.querySelector<HTMLInputElement>('#address')!.value = recipient.direccion
-        document.querySelector<HTMLInputElement>('#email')!.value = recipient.correo
         document.querySelector<HTMLInputElement>('#city')!.value = recipient.municipio
         menu.classList.remove('visible')
         updateSummary()

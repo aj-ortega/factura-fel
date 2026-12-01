@@ -134,11 +134,14 @@ label small { color: #929d99; font-weight: 400; font-size: 9px; margin-top: -3px
 .autocomplete-menu button strong { flex: none; color: var(--green-2); font-size: 9px }
 .receptor-autocomplete .autocomplete-menu button { align-items: flex-start; flex-direction: column; gap: 2px }
 .receptor-autocomplete .autocomplete-menu button strong { font-size: 10px }.receptor-autocomplete .autocomplete-menu button span { color: #718079; font-size: 9px; max-width: 100% }
-.items-head, .item-row { display: grid; grid-template-columns: minmax(160px,2fr) 100px 80px 105px 105px 30px; gap: 8px; align-items: center }
-.items-head { color: #82908a; font-size: 8px; text-transform: uppercase; letter-spacing: .5px; padding: 0 5px 7px }
-.item-row { margin-bottom: 8px }.item-row input, .item-row select { width: 100%; height: 37px; padding: 0 9px; font-size: 11px }
+.item-row { margin-bottom: 12px; border: 1px solid #e2e9e5; background: #fbfcfb; border-radius: 9px; padding: 12px }
+.item-row input, .item-row select { width: 100%; height: 37px; padding: 0 9px; font-size: 11px }
+.item-description-label { display: block }.item-description-label > span, .item-controls label > span { display: block; color: #788680; font-size: 8px; font-weight: 700; letter-spacing: .45px; text-transform: uppercase; margin: 0 0 5px 2px }
+.item-description-label input { font-size: 12px; background: white }
+.item-controls { display: grid; grid-template-columns: 1.15fr .75fr 1fr 1fr auto; align-items: end; gap: 9px; margin: 10px 0 0 34px; padding-left: 12px; border-left: 2px solid #d6e6de }
+.item-controls label { display: block }
 .money-input { position: relative }.money-input span { position: absolute; left: 9px; top: 11px; color: #84918c; font-size: 10px }.money-input input { padding-left: 22px }
-.delete-item { color: #a6655f }.add-line { border: 1px dashed #b9cec3; background: #f8fbf9; color: var(--green-2); width: 100%; border-radius: 7px; padding: 9px; font-size: 10px; font-weight: 700; display: flex; justify-content: center; gap: 6px }.add-line .icon { width: 14px; height: 14px }
+.delete-item { color: #a6655f; height: 37px; padding: 0 9px; display: flex; gap: 5px; font-size: 9px }.delete-item span { display: none }.add-line { border: 1px dashed #b9cec3; background: #f8fbf9; color: var(--green-2); width: 100%; border-radius: 7px; padding: 9px; font-size: 10px; font-weight: 700; display: flex; justify-content: center; gap: 6px }.add-line .icon { width: 14px; height: 14px }
 .summary-card { position: sticky; top: 20px; padding: 21px }.summary-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #edf1ef; padding-bottom: 14px }
 .summary-head h2 { font-size: 15px }.summary-head span { color: #6d7c76; background: #edf2ef; padding: 3px 7px; border-radius: 5px; font-size: 9px; font-weight: 700 }
 .summary-client { display: flex; flex-direction: column; padding: 16px 0; border-bottom: 1px solid #edf1ef }.summary-client small { color: #87938e; font-size: 9px }.summary-client strong { margin: 4px 0 2px; font-size: 12px }.summary-client span { color: #72807a; font-size: 10px }
@@ -168,5 +171,5 @@ label small { color: #929d99; font-weight: 400; font-size: 9px; margin-top: -3px
 @keyframes spin { to { transform: rotate(360deg) } }
 @media (max-width: 1100px) {
   .sidebar { width: 205px } main { margin-left: 205px }.content, .topbar { padding-left: 25px; padding-right: 25px }
-  .items-head, .item-row { grid-template-columns: minmax(130px,2fr) 85px 65px 90px 90px 28px }
+  .item-controls { grid-template-columns: 1fr .7fr 1fr 1fr auto; margin-left: 22px }
 }

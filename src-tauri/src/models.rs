@@ -16,8 +16,6 @@ pub struct InvoicePayload {
     #[serde(default)]
     pub nombre_receptor: String,
     pub direccion_receptor: String,
-    #[serde(default)]
-    pub correo_receptor: String,
     #[serde(default = "default_city")]
     pub municipio_receptor: String,
     #[serde(default = "default_city")]
@@ -93,6 +91,5 @@ pub struct Recipient {
     pub nit: String,
     pub nombre: String,
     pub direccion: String,
-    pub correo: String,
     pub municipio: String,
 }
