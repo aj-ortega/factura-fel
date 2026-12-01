@@ -283,17 +283,13 @@ function itemRow(item: Item, index: number) {
     <label class="item-description-label"><span>Descripción del objeto o servicio</span>
       <div class="autocomplete-wrap item-autocomplete"><input data-field="descripcion" autocomplete="off" placeholder="Ej. Listones en V, amarillo con rojo..." value="${esc(item.descripcion)}"><div class="autocomplete-menu item-suggestions"></div></div>
     </label>
-    <div class="item-meta">
-      <label><span>Origen</span><input data-field="origen" type="hidden" value="${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}"><button type="button" class="source-toggle ${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}" title="${item.origen === 'whatsapp' ? 'WhatsApp' : 'Orden'}" aria-label="${item.origen === 'whatsapp' ? 'WhatsApp' : 'Orden'}">${icon(item.origen === 'whatsapp' ? 'phone' : 'receipt')}</button></label>
-      <label><span>Fecha en que se agregó</span><input data-field="fecha_agregado" type="date" value="${esc(item.fecha_agregado || today())}"></label>
-    </div>
-    <div class="item-controls">
-      <label><span>Tipo</span><select data-field="tipo"><option value="S" ${item.tipo === 'S' ? 'selected' : ''}>Servicio</option><option value="B" ${item.tipo === 'B' ? 'selected' : ''}>Bien</option></select></label>
-      <label><span>Cantidad</span><input data-field="cantidad" type="number" min=".01" step=".01" value="${item.cantidad}"></label>
-      <label><span>Precio</span><div class="money-input"><span>Q</span><input data-field="precio" type="number" min="0" step=".01" value="${item.precio}"></div></label>
-      <label><span>Descuento</span><div class="money-input"><span>Q</span><input data-field="descuento" type="number" min="0" step=".01" value="${item.descuento}"></div></label>
-      <button class="icon-btn delete-item" title="Eliminar">${icon('trash')}<span>Eliminar</span></button>
-    </div>
+    <label class="item-source-field"><span>Origen</span><input data-field="origen" type="hidden" value="${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}"><button type="button" class="source-toggle ${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}" title="${item.origen === 'whatsapp' ? 'WhatsApp' : 'Orden'}" aria-label="${item.origen === 'whatsapp' ? 'WhatsApp' : 'Orden'}">${icon(item.origen === 'whatsapp' ? 'phone' : 'receipt')}</button></label>
+    <label><span>Fecha</span><input data-field="fecha_agregado" type="date" value="${esc(item.fecha_agregado || today())}"></label>
+    <label><span>Tipo</span><select data-field="tipo"><option value="S" ${item.tipo === 'S' ? 'selected' : ''}>Servicio</option><option value="B" ${item.tipo === 'B' ? 'selected' : ''}>Bien</option></select></label>
+    <label><span>Cant.</span><input data-field="cantidad" type="number" min=".01" step=".01" value="${item.cantidad}"></label>
+    <label><span>Precio</span><div class="money-input"><span>Q</span><input data-field="precio" type="number" min="0" step=".01" value="${item.precio}"></div></label>
+    <label><span>Descuento</span><div class="money-input"><span>Q</span><input data-field="descuento" type="number" min="0" step=".01" value="${item.descuento}"></div></label>
+    <button class="icon-btn delete-item" title="Eliminar">${icon('trash')}</button>
   </div>`
 }
 

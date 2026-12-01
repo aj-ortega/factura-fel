@@ -1,6 +1,6 @@
 [package]
 name = "factura-fel"
-version = "0.3.1"
+version = "0.3.2"
 description = "Facturación FEL de escritorio para Guatemala"
 authors = ["FacturaFEL"]
 license = ""
