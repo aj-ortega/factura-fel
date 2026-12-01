@@ -8,6 +8,18 @@ pub struct InvoiceItem {
     pub tipo: String,
     #[serde(default)]
     pub descuento: f64,
+    #[serde(default = "default_item_source")]
+    pub origen: String,
+    #[serde(default = "default_item_date")]
+    pub fecha_agregado: String,
+}
+
+fn default_item_source() -> String {
+    "orden".into()
+}
+
+fn default_item_date() -> String {
+    chrono::Local::now().format("%Y-%m-%d").to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

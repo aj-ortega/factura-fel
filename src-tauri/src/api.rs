@@ -46,6 +46,16 @@ pub async fn emit(
 ) -> Result<Value, String> {
     let mut body = serde_json::to_value(payload).map_err(|e| e.to_string())?;
     let object = body.as_object_mut().ok_or("Datos de factura inválidos")?;
+    if let Some(items) = object.get_mut("items").and_then(Value::as_array_mut) {
+        for item in items {
+            if let Some(item) = item.as_object_mut() {
+                // Estos campos son metadatos locales de FacturaFEL y no
+                // forman parte del contrato fiscal de API FelCore.
+                item.remove("origen");
+                item.remove("fecha_agregado");
+            }
+        }
+    }
     object.insert("nit".into(), json!(nit));
     object.insert("token_fel".into(), json!(token_fel));
     object.insert("establecimiento".into(), json!(establecimiento));

@@ -2,7 +2,10 @@ import './style.css'
 import { invoke } from '@tauri-apps/api/core'
 import { save } from '@tauri-apps/plugin-dialog'
 
-type Item = { cantidad: number; descripcion: string; precio: number; tipo: 'B' | 'S'; descuento: number }
+type Item = {
+  cantidad: number; descripcion: string; precio: number; tipo: 'B' | 'S'; descuento: number
+  origen: 'orden' | 'whatsapp'; fecha_agregado: string
+}
 type Payload = {
   nit_receptor: string; nombre_receptor: string; direccion_receptor: string
   municipio_receptor: string; departamento_receptor: string; items: Item[]
@@ -50,6 +53,7 @@ const money = (n: number) => new Intl.NumberFormat('es-GT', { style: 'currency',
 const date = (s?: string) => s ? new Intl.DateTimeFormat('es-GT', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(s)) : '—'
 const total = (p: Payload) => p.items.reduce((sum, i) => sum + Math.max(0, i.cantidad * i.precio - i.descuento), 0)
 const daysLeft = (s: string) => Math.max(0, Math.ceil((new Date(s).getTime() - Date.now()) / 86400000))
+const today = () => new Date().toLocaleDateString('en-CA')
 const statusMeta: Record<string, [string, string]> = {
   draft: ['Borrador', 'amber'], archived: ['Archivado', 'gray'], sending: ['Enviando', 'blue'],
   issued: ['Emitida', 'green'], cancelled: ['Anulada', 'red'], uncertain: ['Revisar en SAT', 'red'],
@@ -59,7 +63,7 @@ function emptyPayload(): Payload {
   return {
     nit_receptor: 'CF', nombre_receptor: 'CONSUMIDOR FINAL', direccion_receptor: 'Ciudad de Guatemala',
     municipio_receptor: 'GUATEMALA', departamento_receptor: 'GUATEMALA',
-    items: [{ cantidad: 1, descripcion: '', precio: 0, tipo: 'S', descuento: 0 }],
+    items: [{ cantidad: 1, descripcion: '', precio: 0, tipo: 'S', descuento: 0, origen: 'orden', fecha_agregado: today() }],
   }
 }
 
@@ -272,6 +276,10 @@ function itemRow(item: Item, index: number) {
     <label class="item-description-label"><span>Descripción del objeto o servicio</span>
       <div class="autocomplete-wrap item-autocomplete"><input data-field="descripcion" autocomplete="off" placeholder="Ej. Listones en V, amarillo con rojo..." value="${esc(item.descripcion)}"><div class="autocomplete-menu item-suggestions"></div></div>
     </label>
+    <div class="item-meta">
+      <label><span>Origen</span><select data-field="origen" class="source-select ${item.origen === 'whatsapp' ? 'whatsapp' : 'orden'}"><option value="orden" ${item.origen !== 'whatsapp' ? 'selected' : ''}>Orden</option><option value="whatsapp" ${item.origen === 'whatsapp' ? 'selected' : ''}>WhatsApp</option></select></label>
+      <label><span>Fecha en que se agregó</span><input data-field="fecha_agregado" type="date" value="${esc(item.fecha_agregado || today())}"></label>
+    </div>
     <div class="item-controls">
       <label><span>Tipo</span><select data-field="tipo"><option value="S" ${item.tipo === 'S' ? 'selected' : ''}>Servicio</option><option value="B" ${item.tipo === 'B' ? 'selected' : ''}>Bien</option></select></label>
       <label><span>Cantidad</span><input data-field="cantidad" type="number" min=".01" step=".01" value="${item.cantidad}"></label>
@@ -293,6 +301,7 @@ function readEditor() {
     p.items[index] = {
       descripcion: get('descripcion').trim(), tipo: get('tipo') as 'B' | 'S',
       cantidad: Number(get('cantidad')), precio: Number(get('precio')), descuento: Number(get('descuento')),
+      origen: get('origen') as 'orden' | 'whatsapp', fecha_agregado: get('fecha_agregado') || today(),
     }
   })
 }
@@ -301,7 +310,11 @@ const value = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)
 function bindEditor() {
   document.querySelector<HTMLButtonElement>('#cancel-edit')!.onclick = () => { editing = null; activeView = 'drafts'; render() }
   document.querySelector<HTMLButtonElement>('#delete-draft')?.addEventListener('click', deleteCurrentDraft)
-  document.querySelector<HTMLButtonElement>('#add-item')!.onclick = () => { readEditor(); editing!.payload.items.push({ cantidad: 1, descripcion: '', precio: 0, tipo: 'S', descuento: 0 }); renderEditor() }
+  document.querySelector<HTMLButtonElement>('#add-item')!.onclick = () => {
+    readEditor()
+    editing!.payload.items.push({ cantidad: 1, descripcion: '', precio: 0, tipo: 'S', descuento: 0, origen: 'orden', fecha_agregado: today() })
+    renderEditor()
+  }
   document.querySelectorAll<HTMLButtonElement>('.delete-item').forEach((b, idx) => b.onclick = () => {
     readEditor(); if (editing!.payload.items.length === 1) return toast('La factura necesita al menos una línea.', 'error')
     editing!.payload.items.splice(idx, 1); renderEditor()
@@ -309,9 +322,20 @@ function bindEditor() {
   document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.item-row input,.item-row select,#nit,#name').forEach(el => el.oninput = updateSummary)
   bindRecipientAutocomplete()
   bindItemAutocomplete()
+  bindSourceSelects()
   document.querySelector<HTMLButtonElement>('#lookup')!.onclick = lookup
   document.querySelector<HTMLButtonElement>('#save-draft')!.onclick = () => saveDraft(false)
   document.querySelector<HTMLButtonElement>('#emit')!.onclick = beginIssue
+}
+
+function bindSourceSelects() {
+  document.querySelectorAll<HTMLSelectElement>('.source-select').forEach(select => {
+    select.onchange = () => {
+      select.classList.toggle('orden', select.value === 'orden')
+      select.classList.toggle('whatsapp', select.value === 'whatsapp')
+      updateSummary()
+    }
+  })
 }
 
 function bindRecipientAutocomplete() {
@@ -461,7 +485,7 @@ function openInvoice(id: string) {
   openModal(`
     <div class="detail-head"><div><span class="badge ${color}"><i></i>${label}</span><h2>${invoice.serie ? `${esc(invoice.serie)}-${esc(invoice.numero)}` : 'Documento pendiente de verificar'}</h2><p>${esc(invoice.authorization || invoice.id)}</p></div></div>
     <div class="detail-grid"><div><small>Receptor</small><strong>${esc(invoice.payload.nombre_receptor)}</strong><span>NIT ${esc(invoice.payload.nit_receptor)}</span></div><div><small>Fecha de certificación</small><strong>${date(invoice.certified_at)}</strong></div></div>
-    <div class="detail-items">${invoice.payload.items.map(i => `<div><span>${esc(i.descripcion)} × ${i.cantidad}</span><strong>${money(i.cantidad * i.precio - i.descuento)}</strong></div>`).join('')}</div>
+    <div class="detail-items">${invoice.payload.items.map(i => `<div><span>${esc(i.descripcion)} × ${i.cantidad}<small><b class="source-pill ${i.origen === 'whatsapp' ? 'whatsapp' : 'orden'}">${i.origen === 'whatsapp' ? 'WhatsApp' : 'Orden'}</b>${esc(i.fecha_agregado || 'Sin fecha')}</small></span><strong>${money(i.cantidad * i.precio - i.descuento)}</strong></div>`).join('')}</div>
     <div class="detail-total"><span>Total</span><strong>${money(total(invoice.payload))}</strong></div>
     ${invoice.last_error ? `<div class="modal-warning">${esc(invoice.last_error)}</div>` : ''}
     <div class="modal-actions split"><button class="btn secondary" data-close>Cerrar</button><div>

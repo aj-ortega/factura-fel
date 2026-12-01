@@ -11,6 +11,7 @@ Aplicación de escritorio para preparar y emitir facturas electrónicas de Guate
 - Catálogo local de objetos frecuentes con descripción y precio.
 - Autocompletado editable de descripciones y precios al facturar.
 - Receptores por NIT guardados localmente con autocompletado.
+- Origen local por objeto (`Orden` o `WhatsApp`) y fecha de agregado.
 - Tokens guardados en el almacén seguro del sistema operativo.
 - Soporte para token sandbox de FelCore.
 
