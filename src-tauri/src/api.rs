@@ -53,6 +53,7 @@ pub async fn emit(
                 // forman parte del contrato fiscal de API FelCore.
                 item.remove("origen");
                 item.remove("fecha_agregado");
+                item.insert("descuento".into(), json!(0));
             }
         }
     }

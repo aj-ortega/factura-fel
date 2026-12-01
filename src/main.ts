@@ -242,6 +242,8 @@ function confirmDeleteCatalog(item: CatalogItem) {
 
 function renderEditor() {
   const p = editing!.payload
+  // Se conserva la propiedad solo por compatibilidad con FelCore.
+  p.items.forEach(item => { item.descuento = 0 })
   shell(`
     ${pageHeader(editing!.id ? 'Editar borrador' : 'Nuevo documento', editing!.id ? 'Editar factura' : 'Nueva factura', 'Los datos se enviarán a SAT únicamente cuando confirmes la emisión.',
       `${editing!.id ? `<button class="btn secondary" id="delete-draft">${icon('trash')} Eliminar</button>` : ''}<button class="btn secondary" id="cancel-edit">Cancelar</button><button class="btn secondary" id="save-draft">${icon('archive')} Guardar borrador</button>`)}
@@ -252,7 +254,7 @@ function renderEditor() {
             <div class="form-grid">
               <label>NIT del receptor<div class="autocomplete-wrap receptor-autocomplete"><div class="input-action"><input id="nit" autocomplete="off" value="${esc(p.nit_receptor)}" maxlength="20"><button id="lookup" type="button">Validar</button></div><div class="autocomplete-menu" id="nit-suggestions"></div></div><small>Escribe cualquier NIT, usa CF o elige uno guardado</small></label>
               <label>Nombre o razón social<input id="name" value="${esc(p.nombre_receptor)}" maxlength="200"></label>
-              <label class="full">Dirección<input id="address" value="${esc(p.direccion_receptor)}" maxlength="255"></label>
+              <label>Dirección<input id="address" value="${esc(p.direccion_receptor)}" maxlength="255"></label>
               <label>Municipio<input id="city" value="${esc(p.municipio_receptor)}"></label>
             </div>
           </article>
@@ -288,7 +290,6 @@ function itemRow(item: Item, index: number) {
     <label><span>Tipo</span><select data-field="tipo"><option value="S" ${item.tipo === 'S' ? 'selected' : ''}>Servicio</option><option value="B" ${item.tipo === 'B' ? 'selected' : ''}>Bien</option></select></label>
     <label><span>Cant.</span><input data-field="cantidad" type="number" min=".01" step=".01" value="${item.cantidad}"></label>
     <label><span>Precio</span><div class="money-input"><span>Q</span><input data-field="precio" type="number" min="0" step=".01" value="${item.precio}"></div></label>
-    <label><span>Descuento</span><div class="money-input"><span>Q</span><input data-field="descuento" type="number" min="0" step=".01" value="${item.descuento}"></div></label>
     <button class="icon-btn delete-item" title="Eliminar">${icon('trash')}</button>
   </div>`
 }
@@ -303,7 +304,7 @@ function readEditor() {
     const get = (f: string) => row.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${f}"]`)!.value
     p.items[index] = {
       descripcion: get('descripcion').trim(), tipo: get('tipo') as 'B' | 'S',
-      cantidad: Number(get('cantidad')), precio: Number(get('precio')), descuento: Number(get('descuento')),
+      cantidad: Number(get('cantidad')), precio: Number(get('precio')), descuento: 0,
       origen: get('origen') as 'orden' | 'whatsapp', fecha_agregado: get('fecha_agregado') || today(),
     }
   })
